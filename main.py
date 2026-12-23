@@ -1,115 +1,83 @@
 import os
-from PyPDF2 import PdfMerger
+from pypdf import PdfWriter
+
+MIN_FILES = 2
+MAX_FILES = 10
 
 
-def merge_pdfs(pdf1, pdf2, output_path, output_name):
-	
+def merge_pdfs(pdf_files, output):
+    """
+    Merges several PDF files into one.
+    """
+    with PdfWriter() as writer:
+        for pdf in pdf_files:
+            writer.append(pdf)
 
-	merger=PdfMerger()
-
-	merger.append(pdf1)
-	merger.append(pdf2)
-
-	
-	output=os.path.join(output_path, output_name)
-
-
-	merger.write(output)
-	
-	merger.close()
-
-	print('Les fichiers ont été fusinonnés.')
-
-def checkformat(output_name):
-
-	l=list(output_name)
-	l1=['.','p','d','f']
-	
-	if len(l) < 4 :
-		
-		output_name = output_name + ".pdf"
-  
-	n=len(l)
-	for i in range(4):
-		if not l[n-1-i]==l1[3-i]:
-			output_name = output_name + ".pdf"
-			break
+        writer.write(output)
 
 
-def checkname(output_name, output_path):
-	
-	l=list(output_name)
-	l1=['.','p','d','f']
-	n=len(l)
-
-	if len(l) < 4 :
-		
-		output_name = output_name + ".pdf"
-  
-	else :
-		for i in range(4):
-			if not l[n-1-i]==l1[3-i]:
-				output_name = output_name + ".pdf"
-				break
-
-	output_adress = output_path + "\\" + output_name
-
-
-	while os.path.exists(output_adress):
-		
-		output_name=input("Un fichier portant le même nom existe déjà, entrer un nouveau nom pour le fichier de sortie:")
-		checkformat(output_name)
+def ensure_pdf(name):
+    """
+    Appends the .pdf extension if it is missing.
+    """
+    return name if name.lower().endswith(".pdf") else name + ".pdf"
 
 
 def checkfile(file):
-	
-	l=list(file)
-	l1=['.','p','d','f']
-	
-	if len(l) < 4 :
-		
-		file = file + ".pdf"
-  
-	n=len(l)
-	for i in range(4):
-		if not l[n-1-i]==l1[3-i]:
-			file = file + ".pdf"
-			break	
+    """
+    Asks again until the file exists.
+    """
+    file = ensure_pdf(file)
+
+    while not os.path.exists(file):
+        file = ensure_pdf(input(f"Error: file '{file}' does not exist. File path:"))
+
+    return file
 
 
-	while not os.path.exists(file):
+def checkcount(count):
+    """
+    Asks again until the count is a whole number from MIN_FILES to MAX_FILES.
+    """
+    while not count.isdecimal() or not MIN_FILES <= int(count) <= MAX_FILES:
+        count = input(f"Enter a whole number from {MIN_FILES} to {MAX_FILES}:")
 
-		file = input("Erreur : Le fichier '{file}' n'existe pas. Chemin du fichier :")
+    return int(count)
+
+
+def checkname(output_name, output_path):
+    """
+    Asks again while the name is empty or a file with that name already exists.
+    """
+    while not output_name.strip() or os.path.exists(os.path.join(output_path, ensure_pdf(output_name))):
+        output_name = input("Name is empty or already exists, enter a new name for the output file:")
+
+    return ensure_pdf(output_name)
+
 
 def checkdir(output_path):
-
-	if not os.path.exists(output_path):
-		
-		os.makedirs(output_path)
-
-
-def ask_args() :
-
-	pdf1=input("chemin du premier fichier:")
-	
-	checkfile(pdf1)
-
-	pdf2=input("chemin du second fichier:")
-
-	checkfile(pdf2)
-
-	output_path=input("chemin du dossier de sortie:")
-
-	checkdir(output_path)
-
-	output_name=input("nom du fichier de sortie:")
-	
-	checkname(output_name, output_path)
+    """
+    Creates the output folder if it does not exist.
+    """
+    if not os.path.exists(output_path):
+        os.makedirs(output_path)
 
 
-	
-	merge_pdfs(pdf1, pdf2, output_path, output_name)
+def ask_args():
+    """
+    Asks for the files, output folder and output name, then merges the PDFs.
+    """
+    count = checkcount(input(f"Number of files to merge ({MIN_FILES}-{MAX_FILES}):"))
+    pdf_files = [checkfile(input(f"Path of file {i + 1}:")) for i in range(count)]
+
+    output_path = input("Output folder path:")
+    checkdir(output_path)
+
+    output_name = checkname(input("Output file name:"), output_path)
+
+    merge_pdfs(pdf_files, os.path.join(output_path, output_name))
+    print("The files were merged.")
 
 
-ask_args()
-
+if __name__ == "__main__":
+    ask_args()
